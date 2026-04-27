@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crop Disease Detection System | పంట వ్యాధి నిర్ధారణ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=Noto+Sans+Telugu:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --forest: #1a3a2a;
+      --leaf: #2d6a4f;
+      --sprout: #40916c;
+      --moss: #52b788;
+      --mint: #74c69d;
+      --pale: #b7e4c7;
+      --cream: #f8f4e8;
+      --earth: #8b5e3c;
+      --gold: #e8a045;
+      --rust: #c0392b;
+      --warning: #f39c12;
+      --text: #1a2e1a;
+      --text-light: #4a6741;
+      --white: #ffffff;
+      --glass: rgba(255,255,255,0.92);
+      --shadow: 0 20px 60px rgba(26,58,42,0.15);
+      --radius: 20px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .telugu { font-family: 'Noto Sans Telugu', sans-serif; }
+
+    /* ── BG Pattern ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(52,145,108,0.12) 0%, transparent 50%),
+        radial-gradient(circle at 85% 80%, rgba(74,198,157,0.10) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(183,228,199,0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Pages ── */
+    .page { display: none; position: relative; z-index: 1; animation: fadeIn 0.5s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+    /* ── Language Page ── */
+    #lang-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .lang-card {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      border-radius: 32px;
+      padding: 60px 50px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.8);
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+
+    .lang-logo {
+      width: 90px; height: 90px;
+      background: linear-gradient(135deg, var(--leaf), var(--moss));
+      border-radius: 24px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 28px;
+      font-size: 42px;
+      box-shadow: 0 12px 32px rgba(45,106,79,0.35);
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+    .lang-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--forest);
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+    .lang-subtitle { color: var(--text-light); font-size: 0.95rem; margin-bottom: 40px; }
+
+    .lang-prompt {
+      font-size: 1.05rem;
+      color: var(--text);
+      font-weight: 500;
+      margin-bottom: 24px;
+    }
+
+    .lang-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+    .lang-btn {
+      flex: 1; min-width: 160px;
+      padding: 20px 28px;
+      border: 2px solid transparent;
+      border-radius: 16px;
+      cursor: pointer;
+      font-size: 1.05rem;
+      font-weight: 600;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lang-btn.en {
+      background: linear-gradient(135deg, var(--forest), var(--leaf));
+      color: white;
+      box-shadow: 0 8px 24px rgba(45,106,79,0.4);
+    }
+    .lang-btn.te {
+      background: linear-gradient(135deg, var(--earth), #a0703d);
+      color: white;
+      box-shadow: 0 8px 24px rgba(139,94,60,0.4);
+    }
+    .lang-btn:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 14px 36px rgba(0,0,0,0.2); }
+    .lang-btn small { display: block; font-size: 0.75rem; opacity: 0.85; margin-top: 4px; font-weight: 400; }
+
+    /* ── Main App ── */
+    #app-page { min-height: 100vh; }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, var(--forest) 0%, var(--leaf) 60%, var(--sprout) 100%);
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 24px rgba(26,58,42,0.3);
+      min-height: 72px;
+    }
+
+    .header-brand {
+      display: flex; align-items: center; gap: 14px;
+    }
+    .header-icon {
+      width: 44px; height: 44px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .header-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: white;
+      line-height: 1.2;
+    }
+    .header-sub { font-size: 0.72rem; color: rgba(255,255,255,0.75); }
+
+    .header-right { display: flex; align-items: center; gap: 12px; }
+
+    .lang-switch {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      padding: 7px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .lang-switch:hover { background: rgba(255,255,255,0.25); }
+
+    .chat-fab {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--gold), #f5a623);
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 22px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px rgba(232,160,69,0.5);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+    }
+    .chat-fab:hover { transform: scale(1.1); }
+    .chat-fab .badge {
+      position: absolute;
+      top: -2px; right: -2px;
+      width: 14px; height: 14px;
+      background: var(--rust);
+      border-radius: 50%;
+      border: 2px solid var(--forest);
+    }
+
+    /* ── Main Content ── */
+    .main { max-width: 1100px; margin: 0 auto; padding: 40px 24px; }
+
+    /* ── Upload Zone ── */
+    .upload-section {
+      background: var(--glass);
+      border-radius: var(--radius);
+      padding: 48px 40px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border: 2px dashed var(--pale);
+      margin-bottom: 32px;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-section::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(64,145,108,0.04), rgba(116,198,157,0.04));
+      pointer-events: none;
+    }
+
+    .upload-section.dragover {
+      border-color: var(--sprout);
+      background: rgba(64,145,108,0.08);
+    }
+
+    .upload-icon {
+      font-size: 56px;
+      margin-bottom: 16px;
+      display: block;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .upload-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--forest);
+      margin-bottom: 8px;
+    }
+    .upload-desc { color: var(--text-light); font-size: 0.93rem; margin-bottom: 28px; }
+
+    .upload-btn {
+      background: linear-gradient(135deg, var(--leaf), var(--sprout));
+      color: white;
+      border: none;
+      padding: 14px 36px;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 8px 24px rgba(45,106,79,0.35);
+    }
+    .upload-btn:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 12px 32px rgba(45,106,79,0.45); }
+    .upload-btn:active { transform: scale(0.98); }
+
+    .upload-hint { font-size: 0.78rem; color: var(--text-light); margin-top: 14px; }
+    #file-input { display: none; }
+
+    /* ── Preview ── */
+    .preview-wrap {
+      display: none;
+      margin-top: 24px;
+      position: relative;
+    }
+    .preview-wrap.show { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+
+    .preview-img {
+      width: 200px; height: 200px;
+      object-fit: cover;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      border: 3px solid var(--pale);
+    }
+
+    .preview-actions { display: flex; flex-direction: column; gap: 12px; }
+
+    .analyze-btn {
+      background: linear-gradient(135deg, var(--forest), var(--leaf));
+      color: white;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 6px 20px rgba(26,58,42,0.35);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .analyze-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(26,58,42,0.45); }
+    .analyze-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .clear-btn {
+      background: transparent;
+      border: 2px solid var(--pale);
+      color: var(--text-light);
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: all 0.2s;
+    }
+    .clear-btn:hover { border-color: var(--rust); color: var(--rust); }
+
+    /* ── Loading ── */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+    }
+    .loading.show { display: block; }
+
+    .loader {
+      width: 60px; height: 60px;
+      margin: 0 auto 20px;
+      border: 4px solid var(--pale);
+      border-top-color: var(--sprout);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text { color: var(--text-light); font-size: 0.95rem; }
+    .loading-steps { display: flex; justify-content: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .step-dot {
+      width: 8px; height: 8px;
+      background: var(--pale);
+      border-radius: 50%;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    .step-dot:nth-child(2) { animation-delay: 0.3s; }
+    .step-dot:nth-child(3) { animation-delay: 0.6s; }
+    @keyframes pulse { 0%,100% { background: var(--pale); transform: scale(1); } 50% { background: var(--sprout); transform: scale(1.4); } }
+
+    /* ── Result Card ── */
+    .result-section { display: none; animation: fadeIn 0.5s ease; }
+    .result-section.show { display: block; }
+
+    .result-header {
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .severity-badge {
+      padding: 6px 18px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .severity-none { background: rgba(64,145,108,0.15); color: var(--leaf); }
+    .severity-moderate { background: rgba(243,156,18,0.15); color: var(--warning); }
+    .severity-severe { background: rgba(192,57,43,0.15); color: var(--rust); }
+
+    .disease-card {
+      background: var(--glass);
+      border-radius: var(--radius);
+      padding: 36px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.7);
+    }
+
+    .disease-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--forest);
+      margin-bottom: 6px;
+    }
+    .disease-name-alt { font-size: 1rem; color: var(--text-light); margin-bottom: 16px; }
+
+    .confidence-bar {
+      background: var(--pale);
+      height: 8px;
+      border-radius: 4px;
+      margin: 16px 0;
+      overflow: hidden;
+    }
+    .confidence-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--sprout), var(--mint));
+      transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+      width: 0;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .info-chip {
+      background: rgba(64,145,108,0.08);
+      border: 1px solid rgba(64,145,108,0.2);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .info-chip-label { font-size: 0.72rem; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .info-chip-value { font-size: 0.93rem; font-weight: 500; color: var(--forest); }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--forest);
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    /* ── Medications ── */
+    .meds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+
+    .med-card {
+      background: var(--glass);
+      border-radius: 16px;
+      padding: 22px;
+      border-left: 4px solid var(--sprout);
+      box-shadow: 0 4px 16px rgba(26,58,42,0.08);
+      border: 1px solid rgba(255,255,255,0.7);
+      border-left: 4px solid var(--sprout);
+      transition: transform 0.2s;
+    }
+    .med-card:hover { transform: translateY(-2px); }
+
+    .med-name {
+      font-weight: 700;
+      color: var(--forest);
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+    .med-name-alt { font-size: 0.82rem; color: var(--text-light); margin-bottom: 12px; }
+    .med-type-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(64,145,108,0.12);
+      color: var(--leaf);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .med-row { display: flex; gap: 8px; margin-top: 8px; align-items: flex-start; }
+    .med-row-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+    .med-row-text { font-size: 0.85rem; color: var(--text-light); line-height: 1.4; }
+
+    /* ── Organic & Prevention ── */
+    .organic-card, .prevention-card {
+      background: var(--glass);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(26,58,42,0.08);
+      border: 1px solid rgba(255,255,255,0.7);
+    }
+    .organic-card { border-left: 4px solid var(--mint); }
+    .prevention-card { border-left: 4px solid var(--gold); }
+
+    .card-text { color: var(--text-light); font-size: 0.93rem; line-height: 1.7; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+    @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+    /* ── Chat Panel ── */
+    .chat-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 200;
+      display: none;
+      animation: fadeIn 0.2s;
+    }
+    .chat-overlay.open { display: block; }
+
+    .chat-panel {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 380px;
+      height: 560px;
+      background: var(--white);
+      border-radius: 24px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.25);
+      z-index: 300;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .chat-panel.open { display: flex; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: none; } }
+
+    .chat-header {
+      background: linear-gradient(135deg, var(--forest), var(--leaf));
+      padding: 18px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .chat-header-info { display: flex; align-items: center; gap: 12px; }
+    .chat-avatar {
+      width: 38px; height: 38px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .chat-header-name { color: white; font-weight: 600; font-size: 0.95rem; }
+    .chat-header-status { color: rgba(255,255,255,0.75); font-size: 0.75rem; display: flex; align-items: center; gap: 6px; }
+    .online-dot { width: 7px; height: 7px; background: #4ade80; border-radius: 50%; }
+
+    .chat-close {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s;
+    }
+    .chat-close:hover { background: rgba(255,255,255,0.3); }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-msg { display: flex; gap: 8px; align-items: flex-end; }
+    .chat-msg.user { flex-direction: row-reverse; }
+
+    .chat-bubble {
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .chat-msg.bot .chat-bubble {
+      background: var(--cream);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .chat-msg.user .chat-bubble {
+      background: linear-gradient(135deg, var(--leaf), var(--sprout));
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-msg-avatar {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--pale);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .chat-input-area {
+      border-top: 1px solid var(--pale);
+      padding: 14px 16px;
+      display: flex; gap: 10px; align-items: center;
+    }
+
+    .chat-input {
+      flex: 1;
+      border: 1.5px solid var(--pale);
+      border-radius: 20px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-family: 'DM Sans', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+      resize: none;
+      height: 42px;
+    }
+    .chat-input:focus { border-color: var(--sprout); }
+
+    .chat-send {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, var(--leaf), var(--sprout));
+      border: none;
+      border-radius: 50%;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .chat-send:hover { transform: scale(1.08); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--forest);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 400;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Crops Banner ── */
+    .crops-banner {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .crop-tag {
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.7);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-light);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    /* ── History ── */
+    .history-section { margin-top: 40px; }
+    .history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
+    .history-item {
+      background: var(--glass);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      border: 1px solid rgba(255,255,255,0.7);
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .history-item:hover { transform: translateY(-2px); }
+    .history-disease { font-weight: 600; font-size: 0.88rem; color: var(--forest); margin-bottom: 4px; }
+    .history-time { font-size: 0.75rem; color: var(--text-light); }
+    .history-conf { font-size: 0.78rem; color: var(--sprout); font-weight: 600; }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .header { padding: 0 16px; }
+      .main { padding: 24px 16px; }
+      .upload-section { padding: 32px 20px; }
+      .disease-card { padding: 24px 20px; }
+      .chat-panel { width: calc(100vw - 32px); right: 16px; bottom: 16px; }
+      .lang-card { padding: 40px 28px; }
+    }
+
+    /* ── Typing indicator ── */
+    .typing { display: flex; gap: 5px; align-items: center; padding: 12px 14px; }
+    .typing span {
+      width: 7px; height: 7px;
+      background: var(--text-light);
+      border-radius: 50%;
+      animation: blink 1.4s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%,80%,100% { opacity: 0.3; transform: scale(1); } 40% { opacity: 1; transform: scale(1.2); } }
+
+    /* Scrollbar */
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-track { background: transparent; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--pale); border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- ═══ LANGUAGE SELECTION PAGE ═══ -->
+<div id="lang-page" class="page active">
+  <div class="lang-card">
+    <div class="lang-logo">🌿</div>
+    <h1 class="lang-title">Crop Disease<br>Detection System</h1>
+    <p class="lang-subtitle">AI-Powered Plant Health Analysis • పంట వ్యాధి నిర్ధారణ</p>
+    <p class="lang-prompt">Please select your preferred language<br><span class="telugu">దయచేసి మీకు నచ్చిన భాషను ఎంచుకోండి</span></p>
+    <div class="lang-btns">
+      <button class="lang-btn en" onclick="selectLanguage('en')">
+        🇬🇧 English
+        <small>Continue in English</small>
+      </button>
+      <button class="lang-btn te" onclick="selectLanguage('te')">
+        🪷 తెలుగు
+        <small class="telugu">తెలుగులో కొనసాగించు</small>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MAIN APP PAGE ═══ -->
+<div id="app-page" class="page">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="header-icon">🌱</div>
+      <div>
+        <div class="header-title" id="header-title">Crop Disease Detection</div>
+        <div class="header-sub" id="header-sub">AI-Powered Plant Health Analysis</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="lang-switch" onclick="switchLanguage()" id="lang-switch-btn">🔄 తెలుగు</button>
+      <button class="chat-fab" onclick="toggleChat()" title="AI Chatbot">
+        🤖
+        <div class="badge"></div>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <div class="main">
+
+    <!-- Supported Crops -->
+    <div class="crops-banner" id="crops-banner">
+      <div class="crop-tag">🍅 Tomato</div>
+      <div class="crop-tag">🌾 Rice</div>
+      <div class="crop-tag">🌿 Wheat</div>
+      <div class="crop-tag">🫘 Cotton</div>
+      <div class="crop-tag">🌽 Maize</div>
+      <div class="crop-tag">🥔 Potato</div>
+    </div>
+
+    <!-- Upload Section -->
+    <div class="upload-section" id="upload-zone"
+         ondragover="handleDragOver(event)"
+         ondragleave="handleDragLeave(event)"
+         ondrop="handleDrop(event)">
+      <span class="upload-icon">📸</span>
+      <h2 class="upload-title" id="upload-title">Upload Crop Image</h2>
+      <p class="upload-desc" id="upload-desc">Take a clear photo of the affected plant leaves, stems, or fruits</p>
+      <input type="file" id="file-input" accept="image/*" onchange="handleFile(this.files[0])">
+      <button class="upload-btn" onclick="document.getElementById('file-input').click()" id="upload-btn">
+        📂 Choose Image
+      </button>
+      <p class="upload-hint" id="upload-hint">Supports JPG, PNG, WEBP • Max 10MB • Or drag & drop</p>
+
+      <!-- Preview -->
+      <div class="preview-wrap" id="preview-wrap">
+        <img class="preview-img" id="preview-img" src="" alt="Preview">
+        <div class="preview-actions">
+          <button class="analyze-btn" id="analyze-btn" onclick="analyzeImage()">
+            🔬 <span id="analyze-btn-text">Analyze Disease</span>
+          </button>
+          <button class="clear-btn" onclick="clearImage()" id="clear-btn">✕ Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+      <div class="loader"></div>
+      <p class="loading-text" id="loading-text">Analyzing your crop image...</p>
+      <div class="loading-steps">
+        <div class="step-dot"></div>
+        <div class="step-dot"></div>
+        <div class="step-dot"></div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="result-section" id="result-section">
+
+      <!-- Disease Overview -->
+      <div class="disease-card">
+        <div class="result-header">
+          <span class="severity-badge" id="severity-badge">Moderate</span>
+        </div>
+        <div class="disease-name" id="disease-name">Disease Name</div>
+        <div class="disease-name-alt" id="disease-name-alt"></div>
+
+        <div style="display:flex;align-items:center;gap:12px;margin-top:4px;">
+          <span style="font-size:0.82rem;color:var(--text-light);" id="confidence-label">Confidence:</span>
+          <span id="confidence-text" style="font-weight:700;color:var(--sprout);font-size:0.95rem;"></span>
+        </div>
+        <div class="confidence-bar">
+          <div class="confidence-fill" id="confidence-fill"></div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-chip">
+            <div class="info-chip-label" id="label-pathogen">🦠 Pathogen</div>
+            <div class="info-chip-value" id="res-pathogen"></div>
+          </div>
+          <div class="info-chip">
+            <div class="info-chip-label" id="label-crops">🌿 Affected Crops</div>
+            <div class="info-chip-value" id="res-crops"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;">
+          <div class="info-chip-label" id="label-symptoms">🔍 Symptoms</div>
+          <p class="card-text" id="res-symptoms" style="margin-top:8px;"></p>
+        </div>
+      </div>
+
+      <!-- Medications -->
+      <div class="disease-card" id="meds-section">
+        <div class="section-title">
+          💊 <span id="meds-title">Recommended Medications</span>
+        </div>
+        <div class="meds-grid" id="meds-grid"></div>
+      </div>
+
+      <!-- Organic & Prevention -->
+      <div class="two-col">
+        <div class="organic-card">
+          <div class="section-title">🌿 <span id="organic-title">Organic Treatment</span></div>
+          <p class="card-text" id="res-organic"></p>
+        </div>
+        <div class="prevention-card">
+          <div class="section-title">🛡️ <span id="prevention-title">Prevention</span></div>
+          <p class="card-text" id="res-prevention"></p>
+        </div>
+      </div>
+
+      <!-- New Analysis Button -->
+      <div style="text-align:center;margin-top:28px;">
+        <button class="analyze-btn" onclick="clearImage();window.scrollTo(0,0)" style="margin:auto;">
+          ➕ <span id="new-analysis-text">New Analysis</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- History Section -->
+    <div class="history-section" id="history-section" style="display:none;">
+      <div class="section-title">📋 <span id="history-title">Recent Detections</span></div>
+      <div class="history-grid" id="history-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CHAT PANEL ═══ -->
+<div class="chat-overlay" id="chat-overlay" onclick="toggleChat()"></div>
+<div class="chat-panel" id="chat-panel">
+  <div class="chat-header">
+    <div class="chat-header-info">
+      <div class="chat-avatar">🤖</div>
+      <div>
+        <div class="chat-header-name" id="chat-bot-name">CropBot Assistant</div>
+        <div class="chat-header-status">
+          <div class="online-dot"></div>
+          <span id="chat-status">Online · Ready to help</span>
+        </div>
+      </div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-input-area">
+    <input class="chat-input" id="chat-input" type="text"
+           placeholder="Ask about crop diseases..."
+           onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let lang = 'en';
+let selectedFile = null;
+let chatOpen = false;
+let chatHistory = [];
+let chatSessionId = 'session_' + Date.now();
+const API_BASE = 'http://localhost:5000/api';
+
+// ─── TRANSLATIONS ─────────────────────────────────────────────────────────────
+const T = {
+  en: {
+    headerTitle: 'Crop Disease Detection',
+    headerSub: 'AI-Powered Plant Health Analysis',
+    uploadTitle: 'Upload Crop Image',
+    uploadDesc: 'Take a clear photo of the affected plant leaves, stems, or fruits',
+    uploadBtn: '📂 Choose Image',
+    uploadHint: 'Supports JPG, PNG, WEBP • Max 10MB • Or drag & drop',
+    analyzeBtn: '🔬 Analyze Disease',
+    clearBtn: '✕ Clear',
+    analyzing: 'Analyzing your crop image...',
+    confidenceLabel: 'Confidence:',
+    labelPathogen: '🦠 Pathogen',
+    labelCrops: '🌿 Affected Crops',
+    labelSymptoms: '🔍 Symptoms',
+    medsTitle: '💊 Recommended Medications',
+    organicTitle: '🌿 Organic Treatment',
+    preventionTitle: '🛡️ Prevention',
+    newAnalysis: '➕ New Analysis',
+    historyTitle: '📋 Recent Detections',
+    langSwitch: '🔄 తెలుగు',
+    chatBotName: 'CropBot Assistant',
+    chatStatus: 'Online · Ready to help',
+    chatPlaceholder: 'Ask about crop diseases...',
+    dosage: '📏 Dosage',
+    application: '💉 Application',
+    precautions: '⚠️ Precautions',
+    severityLabels: { none: '✅ Healthy', moderate: '⚠️ Moderate', severe: '🚨 Severe' },
+    crops: ['🍅 Tomato', '🌾 Rice', '🌿 Wheat', '🫘 Cotton', '🌽 Maize', '🥔 Potato']
+  },
+  te: {
+    headerTitle: 'పంట వ్యాధి నిర్ధారణ',
+    headerSub: 'AI ఆధారిత మొక్క ఆరోగ్య విశ్లేషణ',
+    uploadTitle: 'పంట చిత్రాన్ని అప్లోడ్ చేయండి',
+    uploadDesc: 'దెబ్బతిన్న మొక్క ఆకులు, కాండం లేదా పండ్ల స్పష్టమైన ఫోటో తీయండి',
+    uploadBtn: '📂 చిత్రాన్ని ఎంచుకోండి',
+    uploadHint: 'JPG, PNG, WEBP మద్దతు • గరిష్టంగా 10MB • లేదా లాగి వదలండి',
+    analyzeBtn: '🔬 వ్యాధి విశ్లేషించు',
+    clearBtn: '✕ తీసివేయి',
+    analyzing: 'మీ పంట చిత్రాన్ని విశ్లేషిస్తున్నాను...',
+    confidenceLabel: 'నమ్మకం:',
+    labelPathogen: '🦠 రోగకారక జీవి',
+    labelCrops: '🌿 ప్రభావిత పంటలు',
+    labelSymptoms: '🔍 లక్షణాలు',
+    medsTitle: '💊 సిఫార్సు చేయబడిన మందులు',
+    organicTitle: '🌿 సేంద్రీయ చికిత్స',
+    preventionTitle: '🛡️ నివారణ',
+    newAnalysis: '➕ కొత్త విశ్లేషణ',
+    historyTitle: '📋 ఇటీవలి నిర్ధారణలు',
+    langSwitch: '🔄 English',
+    chatBotName: 'క్రాప్‌బాట్ సహాయకుడు',
+    chatStatus: 'ఆన్‌లైన్ · సహాయానికి సిద్ధంగా',
+    chatPlaceholder: 'పంట వ్యాధుల గురించి అడగండి...',
+    dosage: '📏 మోతాదు',
+    application: '💉 అప్లికేషన్',
+    precautions: '⚠️ జాగ్రత్తలు',
+    severityLabels: { none: '✅ ఆరోగ్యకరం', moderate: '⚠️ మధ్యస్థం', severe: '🚨 తీవ్రం' },
+    crops: ['🍅 టమాటో', '🌾 వరి', '🌿 గోధుమ', '🫘 పత్తి', '🌽 మొక్కజొన్న', '🥔 బంగాళదుంప']
+  }
+};
+
+// ─── LANGUAGE ─────────────────────────────────────────────────────────────────
+function selectLanguage(l) {
+  lang = l;
+  document.getElementById('lang-page').classList.remove('active');
+  document.getElementById('app-page').classList.add('active');
+  applyTranslations();
+  loadHistory();
+  setTimeout(() => addChatMessage('bot', T[lang].en ? getWelcomeMsg() : getWelcomeMsg()), 500);
+}
+
+function getWelcomeMsg() {
+  return lang === 'en'
+    ? "Hello! I'm CropBot 🌱 Upload a crop image to detect diseases, or ask me anything about plant health!"
+    : "నమస్కారం! నేను క్రాప్‌బాట్ 🌱 వ్యాధులు గుర్తించడానికి పంట చిత్రాన్ని అప్లోడ్ చేయండి, లేదా మొక్క ఆరోగ్యం గురించి ఏదైనా అడగండి!";
+}
+
+function switchLanguage() {
+  lang = lang === 'en' ? 'te' : 'en';
+  applyTranslations();
+}
+
+function applyTranslations() {
+  const t = T[lang];
+  document.getElementById('header-title').textContent = t.headerTitle;
+  document.getElementById('header-sub').textContent = t.headerSub;
+  document.getElementById('upload-title').textContent = t.uploadTitle;
+  document.getElementById('upload-desc').textContent = t.uploadDesc;
+  document.getElementById('upload-btn').textContent = t.uploadBtn;
+  document.getElementById('upload-hint').textContent = t.uploadHint;
+  document.getElementById('analyze-btn-text').textContent = t.analyzeBtn.replace('🔬 ','');
+  document.getElementById('clear-btn').textContent = t.clearBtn;
+  document.getElementById('loading-text').textContent = t.analyzing;
+  document.getElementById('confidence-label').textContent = t.confidenceLabel;
+  document.getElementById('label-pathogen').textContent = t.labelPathogen;
+  document.getElementById('label-crops').textContent = t.labelCrops;
+  document.getElementById('label-symptoms').textContent = t.labelSymptoms;
+  document.getElementById('meds-title').textContent = t.medsTitle.replace('💊 ','');
+  document.getElementById('organic-title').textContent = t.organicTitle.replace('🌿 ','');
+  document.getElementById('prevention-title').textContent = t.preventionTitle.replace('🛡️ ','');
+  document.getElementById('new-analysis-text').textContent = t.newAnalysis.replace('➕ ','');
+  document.getElementById('history-title').textContent = t.historyTitle.replace('📋 ','');
+  document.getElementById('lang-switch-btn').textContent = t.langSwitch;
+  document.getElementById('chat-bot-name').textContent = t.chatBotName;
+  document.getElementById('chat-status').textContent = t.chatStatus;
+  document.getElementById('chat-input').placeholder = t.chatPlaceholder;
+
+  // Crops banner
+  const banner = document.getElementById('crops-banner');
+  banner.innerHTML = t.crops.map(c => `<div class="crop-tag">${c}</div>`).join('');
+
+  // Telugu font class
+  if (lang === 'te') document.body.classList.add('telugu');
+  else document.body.classList.remove('telugu');
+}
+
+// ─── FILE HANDLING ─────────────────────────────────────────────────────────────
+function handleFile(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showToast(lang === 'en' ? 'Please select an image file' : 'దయచేసి చిత్రం ఫైలును ఎంచుకోండి');
+    return;
+  }
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('preview-wrap').classList.add('show');
+    document.getElementById('result-section').classList.remove('show');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  selectedFile = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('preview-wrap').classList.remove('show');
+  document.getElementById('preview-img').src = '';
+  document.getElementById('result-section').classList.remove('show');
+  document.getElementById('loading').classList.remove('show');
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.add('dragover');
+}
+function handleDragLeave() {
+  document.getElementById('upload-zone').classList.remove('dragover');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+}
+
+// ─── ANALYSIS ─────────────────────────────────────────────────────────────────
+async function analyzeImage() {
+  if (!selectedFile) return;
+
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true;
+
+  document.getElementById('preview-wrap').classList.remove('show');
+  document.getElementById('loading').classList.add('show');
+  document.getElementById('result-section').classList.remove('show');
+
+  const formData = new FormData();
+  formData.append('image', selectedFile);
+  formData.append('language', lang);
+
+  try {
+    const response = await fetch(`${API_BASE}/detect`, {
+      method: 'POST',
+      body: formData
+    });
+
+    if (!response.ok) throw new Error('Server error');
+    const data = await response.json();
+
+    document.getElementById('loading').classList.remove('show');
+    renderResult(data);
+    loadHistory();
+
+  } catch (err) {
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('preview-wrap').classList.add('show');
+    showToast(lang === 'en'
+      ? '⚠️ Could not connect to server. Make sure backend is running on port 5000.'
+      : '⚠️ సర్వర్‌కు కనెక్ట్ అవ్వలేదు. బ్యాకెండ్ పోర్ట్ 5000లో నడుస్తుందా అని నిర్ధారించండి.');
+  }
+
+  btn.disabled = false;
+}
+
+function renderResult(data) {
+  const t = T[lang];
+  const d = data.disease;
+  const conf = data.confidence;
+
+  // Severity badge
+  const badge = document.getElementById('severity-badge');
+  badge.textContent = t.severityLabels[d.severity] || d.severity;
+  badge.className = 'severity-badge severity-' + d.severity;
+
+  // Names
+  document.getElementById('disease-name').textContent = d.name;
+  document.getElementById('disease-name-alt').textContent =
+    lang === 'en' ? d.name_te : d.name_en;
+
+  // Confidence
+  document.getElementById('confidence-text').textContent = data.confidence_percent;
+  setTimeout(() => {
+    document.getElementById('confidence-fill').style.width = (conf * 100) + '%';
+  }, 100);
+
+  // Info
+  document.getElementById('res-pathogen').textContent = d.pathogen;
+  document.getElementById('res-crops').textContent = (d.affected_crops || []).join(', ') || '—';
+  document.getElementById('res-symptoms').textContent = d.symptoms;
+
+  // Medications
+  const medsGrid = document.getElementById('meds-grid');
+  const medsSection = document.getElementById('meds-section');
+  if (d.medications && d.medications.length > 0) {
+    medsSection.style.display = '';
+    medsGrid.innerHTML = d.medications.map(med => `
+      <div class="med-card">
+        <div class="med-name">${lang === 'en' ? med.name_en : med.name_te}</div>
+        <div class="med-name-alt">${lang === 'te' ? med.name_en : med.name_te}</div>
+        <div class="med-type-badge">${med.type.replace(/_/g,' ')}</div>
+        <div class="med-row">
+          <span class="med-row-icon">📏</span>
+          <span class="med-row-text"><strong>${t.dosage.replace('📏 ','')}</strong>: ${lang === 'en' ? med.dosage_en : med.dosage_te}</span>
+        </div>
+        <div class="med-row">
+          <span class="med-row-icon">💉</span>
+          <span class="med-row-text"><strong>${t.application.replace('💉 ','')}</strong>: ${lang === 'en' ? med.application_en : med.application_te}</span>
+        </div>
+        <div class="med-row">
+          <span class="med-row-icon">⚠️</span>
+          <span class="med-row-text"><strong>${t.precautions.replace('⚠️ ','')}</strong>: ${lang === 'en' ? med.precautions_en : med.precautions_te}</span>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    medsSection.style.display = 'none';
+  }
+
+  // Organic & Prevention
+  document.getElementById('res-organic').textContent = d.organic_treatments;
+  document.getElementById('res-prevention').textContent = d.prevention;
+
+  document.getElementById('result-section').classList.add('show');
+  document.getElementById('result-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ─── HISTORY ──────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  try {
+    const res = await fetch(`${API_BASE}/history`);
+    const items = await res.json();
+    if (!items.length) return;
+
+    const section = document.getElementById('history-section');
+    section.style.display = 'block';
+    const grid = document.getElementById('history-grid');
+    grid.innerHTML = items.slice(0, 8).map(item => {
+      const date = new Date(item.timestamp).toLocaleDateString();
+      const conf = Math.round(item.confidence * 100) + '%';
+      return `<div class="history-item">
+        <div class="history-disease">${item.disease_key.replace(/_/g,' ').replace(/\b\w/g,l=>l.toUpperCase())}</div>
+        <div class="history-conf">${conf} confidence</div>
+        <div class="history-time">📅 ${date}</div>
+      </div>`;
+    }).join('');
+  } catch(e) {}
+}
+
+// ─── CHAT ─────────────────────────────────────────────────────────────────────
+function toggleChat() {
+  chatOpen = !chatOpen;
+  document.getElementById('chat-panel').classList.toggle('open', chatOpen);
+  document.getElementById('chat-overlay').classList.toggle('open', chatOpen);
+  if (chatOpen && chatHistory.length === 0) {
+    addChatMessage('bot', getWelcomeMsg());
+  }
+  if (chatOpen) document.getElementById('chat-input').focus();
+}
+
+function addChatMessage(role, text) {
+  const msgs = document.getElementById('chat-messages');
+  chatHistory.push({ role, text });
+
+  const div = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+
+  if (role === 'bot') {
+    div.innerHTML = `
+      <div class="chat-msg-avatar">🤖</div>
+      <div class="chat-bubble">${text}</div>`;
+  } else {
+    div.innerHTML = `
+      <div class="chat-bubble">${text}</div>
+      <div class="chat-msg-avatar">👤</div>`;
+  }
+
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg bot';
+  div.id = 'typing-indicator';
+  div.innerHTML = `
+    <div class="chat-msg-avatar">🤖</div>
+    <div class="chat-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  input.value = '';
+  addChatMessage('user', msg);
+  showTyping();
+
+  try {
+    const res = await fetch(`${API_BASE}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: msg,
+        language: lang,
+        session_id: chatSessionId,
+        history: chatHistory.slice(-10)
+      })
+    });
+    const data = await res.json();
+    removeTyping();
+    addChatMessage('bot', data.response || 'Sorry, I could not process your request.');
+  } catch (e) {
+    removeTyping();
+    addChatMessage('bot', lang === 'en'
+      ? 'I need the backend server to be running. Please start the Flask server on port 5000.'
+      : 'బ్యాకెండ్ సర్వర్ నడుస్తుండాలి. దయచేసి పోర్ట్ 5000లో Flask సర్వర్‌ను ప్రారంభించండి.');
+  }
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+</script>
+</body>
+</html>
